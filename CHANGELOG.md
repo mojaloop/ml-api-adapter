@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [16.15.0](https://github.com/mojaloop/ml-api-adapter/compare/v16.14.0...v16.15.0) (2026-12-02)
+
+
+### Features
+
+* adding security txt to the repo ([#696](https://github.com/mojaloop/ml-api-adapter/issues/696)) ([cbbb12d](https://github.com/mojaloop/ml-api-adapter/commit/cbbb12d5c4fba9cb8bf4e0bb6a57615aa2d934b6))
+
+
+### Chore
+
+* **sbom:** update sbom [skip ci] ([db9a5b9](https://github.com/mojaloop/ml-api-adapter/commit/db9a5b9a9914b1e2dd36d759b713f8aea7ce354a))
+
 ## [16.14.0](https://github.com/mojaloop/ml-api-adapter/compare/v16.13.4...v16.14.0) (2026-11-26)
 
 
