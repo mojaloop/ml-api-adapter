@@ -89,7 +89,7 @@
     "commander": "14.0.3",
     "docdash": "2.0.2",
     "fast-safe-stringify": "2.1.1",
-    "glob": "14.0.6",
+    "glob": "15.0.0",
     "hapi-auth-bearer-token": "8.0.0",
     "hapi-swagger": "17.3.2",
     "mustache": "4.2.0",
@@ -137,7 +137,7 @@
     "markdown-it": "14.3.3",
     "handlebars": "4.7.10",
     "jsonwebtoken": "9.0.3",
-    "cross-spawn": "7.0.6",
+    "cross-spawn": "7.1.2",
     "trim": "0.0.3",
     "yargs-parser": "21.1.1",
     "js-yaml": "5.4.3",
@@ -156,6 +156,16 @@
       "@mojaloop/central-services-stream": "$@mojaloop/central-services-stream"
     },
     "linkify-it": "5.0.2",
+    "nyc": {
+      "glob": "14.0.7",
+      "test-exclude": {
+        "minimatch": "11.0.10"
+      }
+    },
+    "nodemon": {
+      ".": "3.1.14",
+      "minimatch": "11.0.10"
+    },
     "jws@3": "3.2.3",
     "openapi-backend": "5.21.0",
     "serialize-error": "8.1.0",
@@ -164,7 +174,7 @@
     "joi@18": "18.3.1"
   },
   "devDependencies": {
-    "@mojaloop/database-lib": "^11.3.11",
+    "@mojaloop/database-lib": "^12.0.0",
     "@mojaloop/inter-scheme-proxy-cache-lib": "2.11.0",
     "@mojaloop/license-scanner-tool": "^1.1.3",
     "audit-ci": "7.1.0",

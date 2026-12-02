@@ -1,0 +1,17 @@
+# security.txt for mojaloop/ml-api-adapter (RFC 9116: https://www.rfc-editor.org/rfc/rfc9116)
+# Renew the Expires field before it lapses: CI (check_security_txt_expiry) fails once it is in the past.
+
+# Mojaloop's security address
+Contact: mailto:security@mojaloop.io
+
+# Mojaloop's Coordinated Vulnerability Disclosure (CVD) policy
+Policy: https://docs.mojaloop.io/community/contributing/cvd.html
+
+# This file must be treated as stale/invalid after this date (RFC 9116 mandatory field; keep it less than a year ahead)
+Expires: 2027-11-27T00:00:00.000Z
+
+# Canonical location of this file, so a copy hosted elsewhere is not trusted
+Canonical: https://raw.githubusercontent.com/mojaloop/ml-api-adapter/main/.well-known/security.txt
+
+# Language(s) the security team can be contacted in
+Preferred-Languages: en

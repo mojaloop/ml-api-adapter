@@ -7,6 +7,8 @@
     "@types/node",
     "why-types-node: its major must match the Node runtime major in .nvmrc (24); a higher major only weakens type checking; bump together with the runtime",
     "@mojaloop/central-services-logger",
-    "why-central-services-logger: @mojaloop/central-services-shared 19.0.0 (latest) declares a central-services-logger 11.x.x peer, so npm ci fails with ERESOLVE on logger 12.0.0; bump once a shared release accepts logger 12 (2026-11-20)"
+    "why-central-services-logger: @mojaloop/central-services-shared 19.0.0 (latest) declares a central-services-logger 11.x.x peer, so npm ci fails with ERESOLVE on logger 12.0.0; bump once a shared release accepts logger 12 (2026-11-20)",
+    "@mojaloop/central-services-stream",
+    "why-central-services-stream: 12.0.0 drops the library's own SIGTERM/SIGINT/beforeExit hook that disconnected Kafka clients and exited (central-services-stream#204); ml-api-adapter has no shutdown handler of its own, so bump together with app-level graceful shutdown (stop server, disconnect consumer/producer, then exit) in a dedicated PR (2026-12-01)"
   ]
 }
