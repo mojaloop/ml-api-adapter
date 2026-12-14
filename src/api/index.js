@@ -28,25 +28,16 @@
 
 const Config = require('../lib/config')
 const Setup = require('../shared/setup')
-const Enums = require('@mojaloop/central-services-shared').Enum
+const { Enum: Enums, Util: { startingProcess } } = require('@mojaloop/central-services-shared')
 const MetricsPlugin = require('@mojaloop/central-services-metrics').plugin
 
 /**
  * @module src/api/transfers
  */
 
-/**
- * @function Initialize
- * @async
- *
- * @description This will initialize the api service by calling Setup.initialize
- *
- * @returns {object} - Returns the server object on success, throws error if failure occurs
- */
-
-module.exports = Setup.initialize({
+module.exports = startingProcess(() => Setup.initialize({
   service: Enums.Http.ServiceType.API,
   port: Config.PORT,
   modules: [!Config.INSTRUMENTATION_METRICS_DISABLED && MetricsPlugin].filter(Boolean),
   runHandlers: !Config.HANDLERS_DISABLED
-})
+}), Setup.stop)

@@ -5351,13 +5351,29 @@ Test('Notification Service tests', async notificationTest => {
     await disconnectTest.test('call base class disconnect function', async test => {
       // Arrange
       await Notification.startConsumer({ payloadCache: mockPayloadCache })
-      sandbox.stub(Consumer.prototype, 'disconnect')
+      sandbox.stub(Consumer.prototype, 'disconnect').callsArg(0)
 
       // Act
       await Notification.disconnect()
 
       // Assert
       test.ok(Consumer.prototype.disconnect.calledOnce)
+      test.end()
+    })
+
+    await disconnectTest.test('resolve only once the consumer has disconnected', async test => {
+      await Notification.startConsumer({ payloadCache: mockPayloadCache })
+      let consumerDisconnected
+      sandbox.stub(Consumer.prototype, 'disconnect').callsFake(cb => { consumerDisconnected = cb })
+
+      let resolved = false
+      const disconnecting = Notification.disconnect().then(() => { resolved = true })
+      await new Promise(resolve => setImmediate(resolve))
+      test.false(resolved, 'still waiting for the consumer')
+
+      consumerDisconnected()
+      await disconnecting
+      test.true(resolved, 'resolved after the consumer called back')
       test.end()
     })
 

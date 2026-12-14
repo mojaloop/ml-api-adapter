@@ -49,15 +49,30 @@ test('cli', async (cliTest) => { // NOSONAR -- Tape suite; assertions execute in
 
   cliTest.test('Commander should', async (commanderTest) => {
     let sandbox
-    // let Index
     let SetupStub
+    let startingProcess
+
+    const loadIndex = () => Proxyquire('../../../src/handlers/index', {
+      '../shared/setup': SetupStub,
+      '@mojaloop/central-services-shared': { Util: { startingProcess } }
+    })
+
+    const assertStartedWith = async (test, initOptions) => {
+      test.ok(startingProcess.calledOnce, 'started through startingProcess')
+      const [start, stop] = startingProcess.firstCall.args
+      await start()
+      test.ok(SetupStub.initialize.calledWith(initOptions))
+      test.equal(stop, SetupStub.stop, 'stops with Setup.stop')
+    }
 
     commanderTest.beforeEach(test => {
       sandbox = Sinon.createSandbox()
 
       SetupStub = {
-        initialize: sandbox.stub().returns(Promise.resolve())
+        initialize: sandbox.stub().returns(Promise.resolve()),
+        stop: sandbox.stub().resolves()
       }
+      startingProcess = sandbox.stub().resolves()
 
       process.argv = []
       Proxyquire.noPreserveCache() // enable no caching for module requires
@@ -82,9 +97,7 @@ test('cli', async (cliTest) => { // NOSONAR -- Tape suite; assertions execute in
 
       process.argv = argv
 
-      const Index = Proxyquire('../../../src/handlers/index', {
-        '../shared/setup': SetupStub
-      })
+      const Index = loadIndex()
 
       const notificationHandler = {
         type: 'notification',
@@ -104,7 +117,7 @@ test('cli', async (cliTest) => { // NOSONAR -- Tape suite; assertions execute in
       }
 
       test.ok(Index)
-      test.ok(SetupStub.initialize.calledWith(initOptions))
+      await assertStartedWith(test, initOptions)
       test.end()
     })
 
@@ -117,9 +130,7 @@ test('cli', async (cliTest) => { // NOSONAR -- Tape suite; assertions execute in
 
       process.argv = argv
 
-      const Index = Proxyquire('../../../src/handlers/index', {
-        '../shared/setup': SetupStub
-      })
+      const Index = loadIndex()
 
       const modulesList = []
 
@@ -132,7 +143,7 @@ test('cli', async (cliTest) => { // NOSONAR -- Tape suite; assertions execute in
       }
 
       test.ok(Index)
-      test.ok(SetupStub.initialize.calledWith(initOptions))
+      await assertStartedWith(test, initOptions)
       test.end()
     })
 
@@ -147,11 +158,10 @@ test('cli', async (cliTest) => { // NOSONAR -- Tape suite; assertions execute in
 
       process.argv = argv
 
-      const Index = Proxyquire('../../../src/handlers/index', {
-        '../shared/setup': SetupStub
-      })
+      const Index = loadIndex()
 
       test.ok(Index)
+      test.notOk(startingProcess.called)
       test.notOk(SetupStub.initialize.called)
       test.ok(process.exit.called)
       test.end()

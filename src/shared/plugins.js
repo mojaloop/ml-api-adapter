@@ -110,7 +110,12 @@ const registerPlugins = async (server, openAPIBackend) => {
       resources,
       supportedProtocolContentVersions,
       supportedProtocolAcceptVersions,
-      apiType: Config.API_TYPE
+      apiType: Config.API_TYPE,
+      proxies: {
+        switchUrl: Config.ENDPOINT_SOURCE_URL,
+        hubName: Config.HUB_NAME,
+        cacheConfig: Config.ENDPOINT_CACHE_CONFIG
+      }
     }
   }
 

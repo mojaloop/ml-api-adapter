@@ -31,7 +31,7 @@ const Test = require('tapes')(require('tape'))
 const Sinon = require('sinon')
 const Config = require(`${src}/lib/config`)
 const Proxyquire = require('proxyquire')
-const Endpoints = require('@mojaloop/central-services-shared').Util.Endpoints
+const { Endpoints, Participants } = require('@mojaloop/central-services-shared').Util
 const Boom = require('@hapi/boom')
 const Kafka = require('@mojaloop/central-services-stream').Util
 const Logger = require('@mojaloop/central-services-logger')
@@ -337,6 +337,99 @@ Test('setup', setupTest => {
     })
 
     initializeTest.end()
+  })
+
+  setupTest.test('stop should', async (stopTest) => {
+    const recordStops = (order, { failServer = false } = {}) => {
+      serverStub.stop = sandbox.stub().callsFake(async () => {
+        order.push('server')
+        if (failServer) throw new Error('server stop failed')
+      })
+      RegisterHandlersStub.disconnectAllHandlers = sandbox.stub().callsFake(async () => { order.push('consumers') })
+      sandbox.stub(Kafka.Producer, 'disconnect').callsFake(async () => { order.push('producers') })
+      sandbox.stub(Endpoints, 'stopCache').callsFake(async () => { order.push('endpoints') })
+      sandbox.stub(Participants, 'stopCache').callsFake(async () => { order.push('participants') })
+    }
+    const startApiWithHandlers = () => Setup.initialize({ service: 'api', runHandlers: true, handlers: [{ type: 'notification', enabled: true }] })
+
+    stopTest.test('close the server first, then the consumers, the producers and the caches', async (test) => {
+      const order = []
+      recordStops(order)
+      await startApiWithHandlers()
+
+      await Setup.stop()
+      test.deepEqual(order.slice(0, 3), ['server', 'consumers', 'producers'])
+      test.deepEqual(order.slice(3).sort(), ['endpoints', 'participants'])
+      test.end()
+    })
+
+    stopTest.test('close everything when a step fails, then throw', async (test) => {
+      const order = []
+      recordStops(order, { failServer: true })
+      await startApiWithHandlers()
+
+      try {
+        await Setup.stop()
+        test.fail('should have thrown')
+      } catch (err) {
+        test.ok(err instanceof AggregateError)
+        test.equal(err.errors.length, 1)
+      }
+      test.deepEqual(order.slice(0, 3), ['server', 'consumers', 'producers'])
+      test.deepEqual(order.slice(3).sort(), ['endpoints', 'participants'])
+      test.end()
+    })
+
+    stopTest.test('close the handlers started without a handler list', async (test) => {
+      const order = []
+      recordStops(order)
+      await Setup.initialize({ service: 'api', runHandlers: true })
+
+      await Setup.stop()
+      test.ok(RegisterHandlersStub.registerAllHandlers.called)
+      test.deepEqual(order.slice(0, 3), ['server', 'consumers', 'producers'])
+      test.ok(order.includes('endpoints'), 'the endpoints cache was stopped')
+      test.end()
+    })
+
+    stopTest.test('close the payload cache of the server', async (test) => {
+      const { PAYLOAD_STORAGES } = require(`${src}/lib/payloadCache/constants`)
+      const payloadCache = { disconnect: sandbox.stub().resolves() }
+      const previous = { cache: Config.PAYLOAD_CACHE, storage: Config.ORIGINAL_PAYLOAD_STORAGE }
+      Config.PAYLOAD_CACHE = { ...Config.PAYLOAD_CACHE, enabled: true }
+      Config.ORIGINAL_PAYLOAD_STORAGE = PAYLOAD_STORAGES.redis
+      try {
+        recordStops([])
+        Setup = Proxyquire(`${src}/shared/setup`, {
+          '../handlers/register': RegisterHandlersStub,
+          './plugins': PluginsStub,
+          '@hapi/hapi': HapiStub,
+          '../lib/config': Config,
+          '../lib/payloadCache': { createPayloadCache: () => payloadCache }
+        })
+        await Setup.createServer(200, {}, [], [])
+
+        await Setup.stop()
+        test.ok(payloadCache.disconnect.calledOnce)
+      } finally {
+        Config.PAYLOAD_CACHE = previous.cache
+        Config.ORIGINAL_PAYLOAD_STORAGE = previous.storage
+      }
+      test.end()
+    })
+
+    stopTest.test('close nothing twice', async (test) => {
+      const order = []
+      recordStops(order)
+      await startApiWithHandlers()
+
+      await Setup.stop()
+      await Setup.stop()
+      test.equal(order.filter(step => step === 'server').length, 1)
+      test.end()
+    })
+
+    stopTest.end()
   })
 
   setupTest.end()

@@ -48,5 +48,6 @@ const registerAllHandlers = async ({ payloadCache } = {}) => {
 
 module.exports = {
   registerAllHandlers,
-  registerNotificationHandler: NotificationHandler.startConsumer
+  registerNotificationHandler: NotificationHandler.startConsumer,
+  disconnectAllHandlers: NotificationHandler.disconnect
 }
