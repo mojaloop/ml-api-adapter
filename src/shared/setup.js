@@ -28,11 +28,10 @@
 
 'use strict'
 
-const process = require('node:process')
 const Hapi = require('@hapi/hapi')
 const Boom = require('@hapi/boom')
 const ErrorHandling = require('@mojaloop/central-services-error-handling')
-const { Endpoints, HeaderValidation } = require('@mojaloop/central-services-shared').Util
+const { Endpoints, HeaderValidation, Participants } = require('@mojaloop/central-services-shared').Util
 const Metrics = require('@mojaloop/central-services-metrics')
 const Enums = require('@mojaloop/central-services-shared').Enum
 const OpenapiBackend = require('@mojaloop/central-services-shared').Util.OpenapiBackend
@@ -49,19 +48,29 @@ const { createPayloadCache } = require('../lib/payloadCache')
 const { PAYLOAD_STORAGES } = require('../lib/payloadCache/constants')
 const { logger } = require('../shared/logger')
 
-/* istanbul ignore next */
-process.on('uncaughtExceptionMonitor', (err) => {
-  logger.error('uncaughtExceptionMonitor error: ', err)
-  // todo: add shutdown logic
-  process.exit(1)
-})
-/* istanbul ignore next */
-process.on('unhandledRejection', (err) => {
-  logger.error('unhandledRejection error: ', err)
-  throw err // should be caught by uncaughtException
+const hubNameRegex = HeaderValidation.getHubNameRegex(Config.HUB_NAME)
+
+const StopPhases = Object.freeze({
+  SERVER: 0,
+  CONSUMERS: 1,
+  PRODUCERS: 2,
+  CACHES: 3
 })
 
-const hubNameRegex = HeaderValidation.getHubNameRegex(Config.HUB_NAME)
+const closers = []
+const onStop = (phase, close) => closers.push({ phase, close })
+
+const stop = async () => {
+  const failures = []
+  for (const { close } of closers.splice(0).sort((a, b) => a.phase - b.phase)) {
+    try {
+      await close()
+    } catch (err) {
+      failures.push(err)
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, 'stop failed')
+}
 
 /**
  * Generate Hapi routes from OpenAPI spec operations
@@ -124,14 +133,18 @@ const createServer = async (port, api, routes, modules) => {
   })
 
   if (Config.PAYLOAD_CACHE.enabled) {
-    Util.setProp(server, 'app.payloadCache', initializePayloadCache())
+    const payloadCache = initializePayloadCache()
+    Util.setProp(server, 'app.payloadCache', payloadCache)
+    if (payloadCache) onStop(StopPhases.CACHES, () => payloadCache.disconnect())
   }
 
   await Plugins.registerPlugins(server, api)
+  onStop(StopPhases.CACHES, () => Participants.stopCache())
   await server.register(modules)
   server.route(routes)
 
   await server.start()
+  onStop(StopPhases.SERVER, () => server.stop())
   logger.info(`Server running at: ${server.info.uri}`)
   return server
 }
@@ -167,8 +180,10 @@ const createHandlers = async (handlers) => {
       logger.debug(`Handler Setup - Registering ${JSON.stringify(handler)}!`)
       if (handler.type === Enums.Kafka.Topics.NOTIFICATION) {
         await Endpoints.initializeCache(Config.ENDPOINT_CACHE_CONFIG, { hubName: Config.HUB_NAME, hubNameRegex })
+        onStop(StopPhases.CACHES, () => Endpoints.stopCache())
         // The handler can reject at runtime even though its inferred type is not Promise-like.
         await RegisterHandlers.registerNotificationHandler({ payloadCache: initializePayloadCache() }) // NOSONAR
+        onStop(StopPhases.CONSUMERS, () => RegisterHandlers.disconnectAllHandlers())
       } else {
         const error = `Handler Setup - ${JSON.stringify(handler)} is not a valid handler to register!`
         const fspiopError = ErrorHandling.Factory.createInternalServerFSPIOPError(error)
@@ -196,6 +211,7 @@ const initializeInstrumentation = () => {
 
 const initializeProducers = async () => {
   await Kafka.Producer.connectAll(getProducerConfigs())
+  onStop(StopPhases.PRODUCERS, () => Kafka.Producer.disconnect())
 }
 
 /**
@@ -249,8 +265,10 @@ const initialize = async function ({ service, port, modules = [], runHandlers = 
       await createHandlers(handlers)
     } else {
       await Endpoints.initializeCache(Config.ENDPOINT_CACHE_CONFIG, { hubName: Config.HUB_NAME, hubNameRegex })
+      onStop(StopPhases.CACHES, () => Endpoints.stopCache())
       // Awaiting preserves rejected-promise propagation during startup.
       await RegisterHandlers.registerAllHandlers({ payloadCache: initializePayloadCache() }) // NOSONAR
+      onStop(StopPhases.CONSUMERS, () => RegisterHandlers.disconnectAllHandlers())
     }
     logger.verbose('handlers init is done')
   }
@@ -261,6 +279,7 @@ const initialize = async function ({ service, port, modules = [], runHandlers = 
 
 module.exports = {
   initialize,
+  stop,
   initializeProducers,
   createServer,
   getProducerConfigs,

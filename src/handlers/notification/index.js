@@ -1145,7 +1145,7 @@ const isHealthy = async () => {
   *
   * @description Disconnect from the notificationConsumer
   *
-  * @returns Promise<*> - Passes on the Promise from Consumer.disconnect()
+  * @returns Promise<*> - resolves once the consumer has disconnected and the payload cache is closed
   * @throws {Error} - if the consumer hasn't been initialized, or disconnect() throws an error
   */
 const disconnect = async () => {
@@ -1153,7 +1153,10 @@ const disconnect = async () => {
     throw new Error('Tried to disconnect from notificationConsumer, but notificationConsumer is not initialized')
   }
 
-  return Promise.all([notificationConsumer.disconnect(), PayloadCache?.disconnect()])
+  return Promise.all([
+    new Promise(resolve => notificationConsumer.disconnect(resolve)),
+    PayloadCache?.disconnect()
+  ])
 }
 
 /**

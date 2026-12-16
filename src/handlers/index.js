@@ -34,7 +34,7 @@
  */
 
 const Logger = require('@mojaloop/central-services-logger')
-const Enums = require('@mojaloop/central-services-shared').Enum
+const { Enum: Enums, Util: { startingProcess } } = require('@mojaloop/central-services-shared')
 const Config = require('../lib/config')
 const Setup = require('../shared/setup')
 const PJson = require('../../package.json')
@@ -61,13 +61,13 @@ Program.command('handler') // sub-command name, coffeeType = type, required
       }
       handlerList.push(handler)
     }
-    module.exports = Setup.initialize({
+    module.exports = startingProcess(() => Setup.initialize({
       service: Enums.Http.ServiceType.HANDLER,
       port: Config.PORT,
       modules: [!Config.INSTRUMENTATION_METRICS_DISABLED && MetricsPlugin].filter(Boolean),
       handlers: handlerList,
       runHandlers: true
-    })
+    }), Setup.stop)
   })
 
 if (Array.isArray(process.argv) && process.argv.length > 2) {

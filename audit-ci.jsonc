@@ -4,5 +4,9 @@
   // Only use one of ["low": true, "moderate": true, "high": true, "critical": true]
   "moderate": true,
   "allowlist": [ // NOTE: Please add as much information as possible to any items added to the allowList
+    // glob 7.2.3, dev-only: tape 5.11.0 (latest, depends on glob ^7.2.3), license-checker 25.0.1 > read-package-json 2,
+    // and standard 17 > eslint 8 > file-entry-cache 6 > flat-cache 3 > rimraf 3; the fix is glob 14.0.6, whose API
+    // these callers cannot use. Removed once tape, license-checker and standard are replaced.
+    "GHSA-c6wh-w8c3-cv3g"
   ]
 }
