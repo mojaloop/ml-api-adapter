@@ -89,7 +89,7 @@
     "commander": "14.0.3",
     "docdash": "2.0.2",
     "fast-safe-stringify": "2.1.1",
-    "glob": "15.0.0",
+    "glob": "15.0.14",
     "hapi-auth-bearer-token": "8.0.0",
     "hapi-swagger": "17.3.2",
     "mustache": "4.2.0",
